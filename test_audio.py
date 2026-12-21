@@ -31,3 +31,8 @@ class TestAudio(unittest.TestCase):
         self.assertEqual({c['speaker']:c['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for c in configs},
                          {'Jun':'Charon','Seo':'Laomedeia'})
         self.assertTrue(body['contents'][0]['parts'][0]['text'].endswith('Seo: 질문입니다.\nJun: 답변입니다.'))
+
+    def test_public_script(self):
+        with self.assertRaises(ValueError):
+            audio.payload('[M] LG전자에서는 시험해 보세요.\n[F] 다음 소식입니다.')
+        audio.payload('[M] LG전자가 실적을 발표했습니다.\n[F] 업계 평균과 비교해 볼까요?')

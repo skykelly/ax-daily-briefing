@@ -11,6 +11,9 @@ STYLE = """한국어 출근길 경제 라디오. Jun은 낮고 차분하게, Seo
 """
 
 def payload(block):
+    # Secondary check only. The author reviews text before public commit.
+    if re.search(r'(?:LG|엘지)(?:전자|그룹)?(?:에서[는도]?|에선|의 경우|에 권|에 제안|가 해야|가 할|가 시험|가 검토)|당사에서|우리 회사|한국영업 AX 담당', block, re.I):
+        raise ValueError('공개용 대본의 회사별 제안 및 독자 정보 검토 필요')
     lines, speakers = [], []
     for line in block.splitlines():
         m = re.fullmatch(r'\[([MF])\]\s*(\S.*)', line.strip())
