@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    if: github.repository == 'skykelly/ax-daily-briefing' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -54,7 +54,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.1-flash-tts-preview' }}
         run: python3 ax_audio.py AX-${{ steps.source.outputs.edition }}.txt
-      - name: Publish private MP3
+      - name: Publish MP3
         env:
           GH_TOKEN: ${{ github.token }}
           DAY: ${{ steps.source.outputs.edition }}

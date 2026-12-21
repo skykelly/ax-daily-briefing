@@ -1,6 +1,6 @@
 # AX 브리핑 음성 발행
 
-본인 전용 비공개 저장소의 main 브랜치에서 사용합니다. 원고는 Git 기록에, MP3는 Releases에 남습니다. 협업자 접근 권한을 확인하고 Google Gemini에 전송 가능한 원고만 사용하세요.
+공개 저장소의 main 브랜치에서 동작합니다. 원고와 MP3는 누구나 열람할 수 있습니다. 공개 가능한 원고만 사용하고 키, 내부 자료, 개인 정보, DB 및 평가 기록은 커밋하지 마세요.
 
 1. Settings → Secrets and variables → Actions → New repository secret에서 GEMINI_API_KEY를 등록합니다. 모델 변경은 같은 메뉴의 Variables에서 GEMINI_TTS_MODEL로 지정합니다.
 2. Actions → AX audio → Run workflow에서 sample로 시험합니다. 실제 API 사용료가 발생할 수 있습니다.
