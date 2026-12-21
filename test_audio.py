@@ -22,3 +22,12 @@ class TestAudio(unittest.TestCase):
             audio.render(path)
             self.assertEqual(call.call_count,2)
             self.assertGreater(path.with_suffix('.mp3').stat().st_size,10000)
+
+    def test_dialogue(self):
+        with self.assertRaises(ValueError):
+            audio.payload('[M] 하나\n[M] 둘\n[F] 셋')
+        body = audio.payload('[F] 질문입니다.\n[M] 답변입니다.')
+        configs = body['generationConfig']['speechConfig']['multiSpeakerVoiceConfig']['speakerVoiceConfigs']
+        self.assertEqual({c['speaker']:c['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for c in configs},
+                         {'Jun':'Charon','Seo':'Laomedeia'})
+        self.assertTrue(body['contents'][0]['parts'][0]['text'].endswith('Seo: 질문입니다.\nJun: 답변입니다.'))

@@ -2,7 +2,7 @@ import base64, json, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 from urllib import request, error
 
-VOICES = {'M': ('Jun', 'Charon'), 'F': ('Seo', 'Kore')}
+VOICES = {'M': ('Jun', 'Charon'), 'F': ('Seo', 'Laomedeia')}
 STYLE = """한국어 출근길 경제 라디오. Jun은 낮고 차분하게, Seo는 밝고 명료하게.
 두 사람이 서로의 말을 듣고 이어가듯 자연스러운 존댓말로 진행하세요.
 숫자와 단위는 또렷하게, 문장 끝은 과장 없이 짧게 쉬세요.
@@ -17,6 +17,8 @@ def payload(block):
         if not m or '://' in line:
             raise ValueError('화자 표시와 링크 확인')
         tag, body = m.groups()
+        if speakers and speakers[-1] == tag:
+            raise ValueError('한 화자의 대사는 한 줄로 묶어 주세요')
         speakers.append(tag)
         lines.append(VOICES[tag][0]+': '+body)
     if set(speakers) != set(VOICES):
