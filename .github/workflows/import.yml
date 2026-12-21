@@ -1,0 +1,20 @@
+name: Import existing audio
+on:
+  push:
+    branches: [import-20261221]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "86305af959832e0783a8d54fab943de6c295fee5f51c89f4658f10600f84400a  AX-2026-12-21.mp3" | sha256sum -c -
+          gh release upload audio-2026-12-21 AX-2026-12-21.mp3
+          gh release edit audio-2026-12-21 --target main --draft=false
