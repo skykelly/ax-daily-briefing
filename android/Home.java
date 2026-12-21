@@ -36,6 +36,7 @@ public class Home extends Activity {
   label("출근길 브리핑",30);
   label("내 파일  ›  다운로드  ›  AX\n매일 한국 날짜 기준 · 모바일 데이터 사용 가능",15);
   status=label(scheduler.getPendingJob(17)==null?"자동 저장 꺼짐":"자동 저장 켜짐\n"+Sync.prefs(this).getString("status","다음 확인 대기 중"),16);
+  button("저장된 토큰으로 샘플 확인",v->fetch("sample"));
   button("오늘 브리핑 받기",v->fetch(Sync.today()));
   button("마지막 파일 재생",v->{
    try{

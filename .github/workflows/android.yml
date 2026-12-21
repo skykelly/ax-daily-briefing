@@ -19,4 +19,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "galaxy-$GITHUB_RUN_ID" AX.apk --prerelease --target "$GITHUB_SHA" --title "AX 브리핑 · 갤럭시 1.0" --notes "Android 10 이상. 테스트 서명으로 빌드되어 새 버전은 재설치가 필요합니다."
+          gh release create "galaxy-$GITHUB_RUN_ID" AX.apk --prerelease --target "$GITHUB_SHA" --title "AX 브리핑 · 갤럭시 1.1" --notes "Android 10 이상. 테스트 서명으로 빌드되어 새 버전은 재설치가 필요합니다."

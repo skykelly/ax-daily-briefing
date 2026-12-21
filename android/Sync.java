@@ -35,6 +35,7 @@ public class Sync extends JobService {
   cipher.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Base64.decode(parts[0],2)));
   return new String(cipher.doFinal(Base64.decode(parts[1],2)),"UTF-8");
  }
+ static class Missing extends IOException {}
  static InputStream open(String path,String token,boolean binary)throws Exception{
   URL url=new URL(ROOT+path);
   for(int i=0;i<4;i++){
@@ -46,7 +47,7 @@ public class Sync extends JobService {
    int code=h.getResponseCode();
    if(code==200)return h.getInputStream();
    String location=h.getHeaderField("Location");h.disconnect();
-   if(code==404)throw new FileNotFoundException();
+   if(code==404)throw new Missing();
    if(code==401||code==403)throw new SecurityException();
    if(code/100!=3||location==null)throw new IOException();
    url=new URL(location);
@@ -60,6 +61,13 @@ public class Sync extends JobService {
    StringBuilder json=new StringBuilder();
    try(BufferedReader r=new BufferedReader(new InputStreamReader(open("tags/audio-"+day,token,false),"UTF-8"))){
     String line; while((line=r.readLine())!=null)json.append(line);
+   }
+   catch(Missing e){
+    try(InputStream probe=open("?per_page=1",token,false)){
+     return day.equals("sample")?"샘플이 없습니다.":day+" 브리핑 게시 전 · 저장소 연결 정상";
+    }catch(Missing hidden){
+     return "토큰의 skykelly/ax-daily-briefing 선택과 Contents 읽기 권한을 확인하세요.";
+    }
    }
    JSONArray assets=new JSONObject(json.toString()).getJSONArray("assets");
    String name="AX-"+day+".mp3";
@@ -104,8 +112,9 @@ public class Sync extends JobService {
     return name+" 저장 완료";
    }
    return "MP3 게시 대기 중";
-  }catch(FileNotFoundException e){return "게시 전이거나 저장소 읽기 권한이 없습니다.";}
-   catch(SecurityException e){return "GitHub 토큰 만료 또는 접근 제한";}
+  }catch(Missing e){return "MP3 다운로드 주소가 바뀌었습니다. 다시 시도하세요.";}
+   catch(FileNotFoundException e){return "다운로드 폴더 저장 실패";}
+   catch(SecurityException e){return "토큰 만료 또는 접근 제한 · Contents 읽기 권한 확인";}
    catch(Exception e){return "연결 또는 저장 실패 · "+e.getClass().getSimpleName();}
  }
  public boolean onStartJob(JobParameters p){
