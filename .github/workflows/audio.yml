@@ -2,7 +2,7 @@ name: AX audio
 on:
   push:
     branches: [main]
-    paths: ['inbox/*.txt']
+    paths: ['inbox/*.txt', '.github/workflows/audio.yml']
   workflow_dispatch:
     inputs:
       edition:
@@ -30,11 +30,27 @@ jobs:
       - name: Select edition
         id: source
         env:
+          GH_TOKEN: ${{ github.token }}
           EDITION: ${{ inputs.edition }}
         run: |
           set -eu
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             file=$(git diff --name-only --diff-filter=AM HEAD^ HEAD -- 'inbox/*.txt')
+            if [[ -z "$file" ]]; then
+              # Seed or repair the fixed download from an already published edition.
+              while IFS= read -r candidate; do
+                day="${candidate#inbox/}"
+                day="${day%.txt}"
+                [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+                if gh release download "audio-$day" --pattern "AX-$day.mp3"; then
+                  echo "edition=$day" >> "$GITHUB_OUTPUT"
+                  echo 'reuse=true' >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              done < <(git ls-files 'inbox/*.txt' | sort -r)
+              echo 'No published briefing audio was found.' >&2
+              exit 1
+            fi
             [[ "$file" =~ ^inbox/([0-9]{4}-[0-9]{2}-[0-9]{2})\.txt$ ]]
             EDITION="${BASH_REMATCH[1]}"
           fi
@@ -48,13 +64,16 @@ jobs:
           [[ -f "$file" && ! -L "$file" && ! -L inbox ]]
           cp "$file" "AX-$EDITION.txt"
           echo "edition=$EDITION" >> "$GITHUB_OUTPUT"
-      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - if: steps.source.outputs.reuse != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - name: Gemini two-speaker synthesis
+        if: steps.source.outputs.reuse != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.1-flash-tts-preview' }}
         run: python3 ax_audio.py AX-${{ steps.source.outputs.edition }}.txt
       - name: Publish MP3
+        if: steps.source.outputs.reuse != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           DAY: ${{ steps.source.outputs.edition }}
@@ -67,3 +86,27 @@ jobs:
             gh release create "$tag" "AX-$DAY.mp3" --target "$GITHUB_SHA" --title "AX $DAY" --notes "AX 브리핑 $DAY"
           fi
           echo "[MP3]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/AX-$DAY.mp3)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish fixed MP3
+        if: steps.source.outputs.edition != 'sample'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ steps.source.outputs.edition }}
+        run: |
+          set -eu
+          tag=audio-latest
+          title="AX 최신 브리핑 $DAY"
+          test -s "AX-$DAY.mp3"
+          cp "AX-$DAY.mp3" AX.mp3
+          if published_title=$(gh release view "$tag" --json name --jq .name); then
+            published_day="${published_title##* }"
+            if [[ "$published_day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$DAY" < "$published_day" ]]; then
+              echo "Fixed MP3 already serves a newer edition."
+            else
+              gh release upload "$tag" AX.mp3 --clobber
+              gh release edit "$tag" --title "$title" --notes "AX 브리핑 $DAY"
+            fi
+          else
+            gh release create "$tag" AX.mp3 --target "$GITHUB_SHA" --title "$title" --notes "AX 브리핑 $DAY" --latest=false
+          fi
+          gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AX.mp3
+          echo "[최신 MP3]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/AX.mp3)" >> "$GITHUB_STEP_SUMMARY"
