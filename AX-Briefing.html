@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>출근길 AX 브리핑</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 1.5rem; }
+    main { max-width: 34rem; margin: 8vh auto 0; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.25rem); margin: 0 0 1rem; }
+    audio { display: block; width: 100%; }
+    p { line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>출근길 AX 브리핑</h1>
+    <audio id="briefing" controls autoplay preload="auto" aria-label="최신 AX 브리핑"
+      src="https://github.com/skykelly/ax-daily-briefing/releases/download/audio-latest/AX.mp3"></audio>
+    <p id="status" role="status">최신 브리핑을 불러오는 중입니다.</p>
+    <p><a id="download" href="https://github.com/skykelly/ax-daily-briefing/releases/download/audio-latest/AX.mp3">MP3 다운로드</a></p>
+  </main>
+  <script>
+    const player = document.getElementById("briefing");
+    const status = document.getElementById("status");
+    const latest = new URL(player.src);
+    // 요청할 때마다 URL을 구분해 이전 MP3가 캐시에서 재사용되는 것을 피합니다.
+    latest.searchParams.set("v", String(Date.now()));
+
+    player.addEventListener("playing", () => {
+      status.textContent = "";
+    });
+    player.addEventListener("error", () => {
+      status.textContent = "MP3를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 파일을 다시 열어 주세요.";
+    });
+    player.src = latest.href;
+    document.getElementById("download").href = latest.href;
+    player.play().catch(() => {
+      if (!player.error) {
+        status.textContent = "자동으로 시작되지 않으면 ▶를 누르세요.";
+      }
+    });
+  </script>
+</body>
+</html>
